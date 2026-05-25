@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Sentiment Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+
+            font-family: 'Inter', sans-serif;
+
+            background:
+                radial-gradient(circle at top left, #182848, #070b14 35%),
+                radial-gradient(circle at bottom right, #1f2937, #070b14 40%),
+                #070b14;
+
+            min-height: 100vh;
+
+            color: white;
+
+            overflow-x: hidden;
+        }
+
+        /* ========================= */
+        /* SIDEBAR */
+        /* ========================= */
+
+        .sidebar {
+
+            position: fixed;
+
+            top: 0;
+            left: 0;
+
+            width: 110px;
+            height: 100vh;
+
+            background: #0d1422;
+
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: center;
+
+            padding-top: 30px;
+
+            z-index: 100;
+        }
+
+        .logo {
+
+            width: 70px;
+            height: 70px;
+
+            border-radius: 24px;
+
+            background: linear-gradient(135deg, #00c6ff, #7c3aed);
+
+            display: flex;
+
+            justify-content: center;
+            align-items: center;
+
+            font-size: 28px;
+            font-weight: 800;
+
+            box-shadow:
+                0 0 40px rgba(0, 198, 255, 0.35);
+
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        /* ========================= */
+        /* MAIN */
+        /* ========================= */
+
+        .main {
+
+            margin-left: 110px;
+
+            padding: 35px;
+        }
+
+        .topbar {
+
+            margin-bottom: 35px;
+        }
+
+        .topbar h1 {
+
+            font-size: 52px;
+
+            font-weight: 800;
+
+            background: linear-gradient(90deg, #00c6ff, #7c3aed);
+
+            -webkit-background-clip: text;
+            background-clip: text;
+
+            -webkit-text-fill-color: transparent;
+        }
+
+        .topbar p {
+
+            margin-top: 10px;
+
+            color: #94a3b8;
+
+            font-size: 18px;
+        }
+
+        /* ========================= */
+        /* GRID */
+        /* ========================= */
+
+        .grid {
+
+            display: grid;
+
+            grid-template-columns: 1.4fr 1fr;
+
+            gap: 30px;
+        }
+
+        /* ========================= */
+        /* CARDS */
+        /* ========================= */
+
+        .card {
+
+            background: rgba(16, 24, 39, 0.95);
+
+            border-radius: 32px;
+
+            padding: 32px;
+
+            border: 1px solid rgba(255, 255, 255, 0.05);
+
+            backdrop-filter: blur(10px);
+
+            position: relative;
+
+            overflow: hidden;
+        }
+
+        .card::before {
+
+            content: "";
+
+            position: absolute;
+
+            width: 350px;
+            height: 350px;
+
+            background:
+                radial-gradient(circle,
+                    rgba(0, 198, 255, 0.08),
+                    transparent);
+
+            right: -120px;
+            top: -120px;
+        }
+
+        .card h2 {
+
+            font-size: 34px;
+
+            margin-bottom: 22px;
+        }
+
+        /* ========================= */
+        /* TEXTAREA */
+        /* ========================= */
+
+        textarea {
+
+            width: 100%;
+
+            height: 260px;
+
+            border: none;
+
+            outline: none;
+
+            resize: none;
+
+            border-radius: 25px;
+
+            background: #0b1220;
+
+            padding: 25px;
+
+            color: white;
+
+            font-size: 18px;
+
+            border: 1px solid rgba(255, 255, 255, 0.06);
+
+            transition: 0.4s;
+        }
+
+        textarea:focus {
+
+            border: 1px solid #00c6ff;
+
+            box-shadow:
+                0 0 30px rgba(0, 198, 255, 0.18);
+        }
+
+        textarea::placeholder {
+
+            color: #64748b;
+        }
+
+        /* ========================= */
+        /* BUTTONS */
+        /* ========================= */
+
+        .actions {
+
+            display: flex;
+
+            gap: 18px;
+
+            margin-top: 25px;
+        }
+
+        button {
+
+            flex: 1;
+
+            border: none;
+
+            border-radius: 18px;
+
+            padding: 18px;
+
+            cursor: pointer;
+
+            font-size: 17px;
+
+            font-weight: 700;
+
+            transition: 0.3s;
+        }
+
+        .primary {
+
+            background: linear-gradient(135deg, #00c6ff, #7c3aed);
+
+            color: white;
+        }
+
+        .primary:hover {
+
+            transform: translateY(-4px);
+
+            box-shadow:
+                0 10px 30px rgba(0, 198, 255, 0.25);
+        }
+
+        .secondary {
+
+            background: #182235;
+
+            color: white;
+        }
+
+        .secondary:hover {
+
+            background: #24344f;
+        }
+
+        /* ========================= */
+        /* RESULT */
+        /* ========================= */
+
+        .result-container {
+
+            display: flex;
+
+            gap: 25px;
+
+            margin-top: 20px;
+        }
+
+        .big-result {
+
+            flex: 1;
+
+            height: 240px;
+
+            border-radius: 28px;
+
+            background:
+                linear-gradient(135deg, #121b2d, #1a2740);
+
+            display: flex;
+
+            flex-direction: column;
+
+            justify-content: center;
+            align-items: center;
+        }
+
+        .big-result span {
+
+            color: #94a3b8;
+
+            font-size: 18px;
+
+            margin-bottom: 18px;
+        }
+
+        .sentiment {
+
+            font-size: 58px;
+
+            font-weight: 800;
+
+            transition: 0.4s;
+        }
+
+        .positive {
+            color: #00ff9d;
+            text-shadow: 0 0 25px rgba(0, 255, 157, 0.45);
+        }
+
+        .negative {
+            color: #ff4d6d;
+            text-shadow: 0 0 25px rgba(255, 77, 109, 0.45);
+        }
+
+        .neutral {
+            color: #ffd60a;
+            text-shadow: 0 0 25px rgba(255, 214, 10, 0.45);
+        }
+
+        /* ========================= */
+        /* SCORE BOXES */
+        /* ========================= */
+
+        .score-boxes {
+
+            width: 250px;
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 18px;
+        }
+
+        .score {
+
+            background: #151f31;
+
+            border-radius: 22px;
+
+            padding: 22px;
+        }
+
+        .score span {
+
+            color: #94a3b8;
+
+            font-size: 14px;
+        }
+
+        .score h1 {
+
+            margin-top: 10px;
+
+            font-size: 36px;
+        }
+
+        /* ========================= */
+        /* CHART */
+        /* ========================= */
+
+        .chart-header {
+
+            display: flex;
+
+            justify-content: space-between;
+            align-items: center;
+
+            margin-bottom: 25px;
+        }
+
+        .live {
+
+            background: #00ff9d20;
+
+            color: #00ff9d;
+
+            padding: 8px 16px;
+
+            border-radius: 50px;
+
+            font-size: 14px;
+        }
+
+        canvas {
+            max-height: 420px;
+        }
+
+        .quick-actions {
+
+            display: flex;
+
+            gap: 16px;
+
+            margin-top: 28px;
+        }
+
+        .quick-btn {
+
+            flex: 1;
+
+            background: #182235;
+
+            color: white;
+
+            border: none;
+
+            border-radius: 16px;
+
+            padding: 16px;
+
+            font-size: 15px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            transition: 0.3s;
+        }
+
+        .quick-btn:hover {
+
+            background:
+                linear-gradient(135deg, #00c6ff, #7c3aed);
+
+            transform: translateY(-3px);
+        }
+
+        /* ========================= */
+        /* LOADER */
+        /* ========================= */
+
+        .loader {
+
+            display: none;
+
+            margin-top: 20px;
+
+            width: 50px;
+            height: 50px;
+
+            border: 5px solid rgba(255, 255, 255, 0.1);
+
+            border-top: 5px solid #00c6ff;
+
+            border-radius: 50%;
+
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ========================= */
+        /* RESPONSIVE */
+        /* ========================= */
+
+        @media(max-width:1200px) {
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+            }
+        }
+
+        @media(max-width:800px) {
+
+            .actions,
+            .quick-actions,
+            .result-container {
+                flex-direction: column;
+            }
+
+            .score-boxes {
+                width: 100%;
+            }
+
+            .topbar h1 {
+                font-size: 38px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+    <!-- MAIN -->
+
+    <div class="main">
+
+        <div class="topbar">
+
+            <h1>Sentiment Command Center</h1>
+
+            <p>
+                Advanced AI Powered Emotion Detection Dashboard
+            </p>
+
+        </div>
+
+        <div class="grid">
+
+            <!-- LEFT -->
+
+            <div>
+
+                <div class="card">
+
+                    <h2>Enter Your Text</h2>
+
+                    <textarea id="textInput"
+                        placeholder="Paste tweets, reviews, comments or feedback here..."></textarea>
+
+                    <div class="actions">
+
+                        <button class="primary" onclick="analyzeSentiment()">
+
+                            Analyze Sentiment
+
+                        </button>
+
+                        <button class="secondary" onclick="clearText()">
+
+                            Clear
+
+                        </button>
+
+                    </div>
+
+                    <center>
+                        <div class="loader" id="loader"></div>
+                    </center>
+
+                </div>
+
+                <!-- RESULTS -->
+
+                <div class="card" style="margin-top:28px;">
+
+                    <h2>Prediction Results</h2>
+
+                    <div class="result-container">
+
+                        <div class="big-result">
+
+                            <span>Detected Emotion</span>
+
+                            <div id="sentimentResult" class="sentiment">
+
+                                ---
+
+                            </div>
+
+                        </div>
+
+                        <div class="score-boxes">
+
+                            <div class="score">
+
+                                <span>Positive Score</span>
+
+                                <h1 id="positiveCount">
+                                    0%
+                                </h1>
+
+                            </div>
+
+                            <div class="score">
+
+                                <span>Negative Score</span>
+
+                                <h1 id="negativeCount">
+                                    0%
+                                </h1>
+
+                            </div>
+
+                            <div class="score">
+
+                                <span>Neutral Score</span>
+
+                                <h1 id="neutralCount">
+                                    0%
+                                </h1>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- RIGHT -->
+
+            <div>
+
+                <div class="card">
+
+                    <div class="chart-header">
+
+                        <h2>Emotion Distribution</h2>
+                    </div>
+
+                    <canvas id="sentimentChart"></canvas>
+
+                    <div class="quick-actions">
+
+                        <button class="quick-btn" onclick="showBarChart()">
+
+                            Bar Chart
+
+                        </button>
+
+                        <button class="quick-btn" onclick="showDoughnutChart()">
+
+                            Doughnut
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        let positive = 0;
+        let negative = 0;
+        let neutral = 0;
+
+        const ctx =
+            document.getElementById('sentimentChart');
+
+        let chart = new Chart(ctx, {
+
+            type: 'bar',
+
+            data: {
+
+                labels: [
+                    'Positive',
+                    'Negative',
+                    'Neutral'
+                ],
+
+                datasets: [{
+
+                    data: [0, 0, 0],
+
+                    backgroundColor: [
+                        '#00ff9d',
+                        '#ff4d6d',
+                        '#ffd60a'
+                    ],
+
+                    borderRadius: 18
+                }]
+            },
+
+            options: {
+
+                responsive: true,
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        ticks: {
+                            color: 'white'
+                        },
+
+                        grid: {
+                            color: 'rgba(255,255,255,0.05)'
+                        }
+                    },
+
+                    x: {
+
+                        ticks: {
+                            color: 'white'
+                        },
+
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        async function analyzeSentiment() {
+
+            const text =
+                document.getElementById('textInput').value;
+
+            if (text.trim() === "") {
+
+                alert("Please enter some text");
+
+                return;
+            }
+
+            document.getElementById('loader')
+                .style.display = "block";
+
+            const response = await fetch(
+
+                'http://127.0.0.1:5000/predict',
+
+                {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+                        text: text
+                    })
+                }
+            );
+
+            const data =
+                await response.json();
+
+            document.getElementById('loader')
+                .style.display = "none";
+
+            const sentiment =
+                data.sentiment.toLowerCase();
+
+            const scores =
+                data.scores;
+
+            const result =
+                document.getElementById('sentimentResult');
+
+            result.className =
+                'sentiment';
+
+            positive =
+                scores.Positive || 0;
+
+            negative =
+                scores.Negative || 0;
+
+            neutral =
+                scores.Neutral || 0;
+
+            if (sentiment === 'positive') {
+
+                result.innerText = "POSITIVE";
+
+                result.classList.add('positive');
+            }
+
+            else if (sentiment === 'negative') {
+
+                result.innerText = "NEGATIVE";
+
+                result.classList.add('negative');
+            }
+
+            else {
+
+                result.innerText = "NEUTRAL";
+
+                result.classList.add('neutral');
+            }
+
+            updateChart();
+        }
+
+        function updateChart() {
+
+            document.getElementById('positiveCount')
+                .innerText = positive + "%";
+
+            document.getElementById('negativeCount')
+                .innerText = negative + "%";
+
+            document.getElementById('neutralCount')
+                .innerText = neutral + "%";
+
+            chart.data.datasets[0].data = [
+
+                positive,
+                negative,
+                neutral
+            ];
+
+            chart.update();
+        }
+
+        function clearText() {
+
+            document.getElementById('textInput').value = "";
+
+            document.getElementById('sentimentResult')
+                .innerText = "---";
+
+            positive = 0;
+            negative = 0;
+            neutral = 0;
+
+            updateChart();
+        }
+
+        function showBarChart() {
+
+            chart.destroy();
+
+            chart = new Chart(ctx, {
+
+                type: 'bar',
+
+                data: {
+
+                    labels: [
+                        'Positive',
+                        'Negative',
+                        'Neutral'
+                    ],
+
+                    datasets: [{
+
+                        data: [
+                            positive,
+                            negative,
+                            neutral
+                        ],
+
+                        backgroundColor: [
+                            '#00ff9d',
+                            '#ff4d6d',
+                            '#ffd60a'
+                        ],
+
+                        borderRadius: 18,
+
+                        borderSkipped: false
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    plugins: {
+
+                        legend: {
+
+                            display: false
+                        }
+                    },
+
+                    scales: {
+
+                        y: {
+
+                            beginAtZero: true,
+
+                            ticks: {
+                                color: 'white'
+                            },
+
+                            grid: {
+                                color: 'rgba(255,255,255,0.05)'
+                            }
+                        },
+
+                        x: {
+
+                            ticks: {
+                                color: 'white'
+                            },
+
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showDoughnutChart() {
+
+            chart.destroy();
+
+            chart = new Chart(ctx, {
+
+                type: 'doughnut',
+
+                data: {
+
+                    labels: [
+                        'Positive',
+                        'Negative',
+                        'Neutral'
+                    ],
+
+                    datasets: [{
+
+                        data: [
+                            positive,
+                            negative,
+                            neutral
+                        ],
+
+                        backgroundColor: [
+                            '#00ff9d',
+                            '#ff4d6d',
+                            '#ffd60a'
+                        ],
+
+                        borderWidth: 0
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    cutout: '70%',
+
+                    plugins: {
+
+                        legend: {
+
+                            display: true,
+
+                            position: 'top',
+
+                            labels: {
+
+                                color: 'white',
+
+                                font: {
+
+                                    size: 14,
+
+                                    weight: 'bold'
+                                },
+
+                                padding: 20,
+
+                                usePointStyle: true,
+
+                                pointStyle: 'circle'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function downloadReport() {
+
+            const report = `
+
+SENTIMENT ANALYSIS REPORT
+
+Positive : ${positive}%
+Negative : ${negative}%
+Neutral : ${neutral}%
+
+Generated using AI Dashboard
+`;
+
+            const blob = new Blob(
+                [report],
+                {
+                    type: 'text/plain'
+                }
+            );
+
+            const a =
+                document.createElement('a');
+
+            a.href =
+                URL.createObjectURL(blob);
+
+            a.download =
+                'sentiment_report.txt';
+
+            a.click();
+        }
+
+    </script>
+
+</body>
+
+</html>
